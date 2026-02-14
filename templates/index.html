@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Study Tracker</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <h1>Study Tracker</h1>
+
+    <div class="form">
+        <input type="text" id="subject" placeholder="Subject">
+        <input type="number" id="minutes" placeholder="Minutes">
+        <button onclick="addSession()">Add Session</button>
+    </div>
+
+    <h2>Sessions</h2>
+    <p>Total Study Time: <span id="total">0</span> minutes</p>
+
+    <ul id="session-list"></ul>
+
+<script>
+
+async function loadSessions() {
+    const response = await fetch("/api/sessions");
+    const sessions = await response.json();
+
+    const list = document.getElementById("session-list");
+    list.innerHTML = "";
+
+    let total = 0;
+
+    sessions.forEach(session => {
+        total += session.duration;
+
+        const li = document.createElement("li");
+        li.innerHTML = `
+            <strong>${session.subject}</strong> — ${session.duration} minutes (${session.date})
+            <button onclick="deleteSession(${session.id})">Delete</button>
+        `;
+
+        list.appendChild(li);
+    });
+
+    document.getElementById("total").innerText = total;
+}
+
+async function addSession() {
+    const subject = document.getElementById("subject").value;
+    const minutes = parseInt(document.getElementById("minutes").value);
+
+    if (!subject || !minutes) return;
+
+    await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: subject, duration: minutes })
+    });
+
+    document.getElementById("subject").value = "";
+    document.getElementById("minutes").value = "";
+
+    loadSessions();
+}
+
+async function deleteSession(id) {
+    await fetch(`/api/sessions/${id}`, {
+        method: "DELETE"
+    });
+
+    loadSessions();
+}
+
+loadSessions();
+
+</script>
+
+</body>
+</html>
